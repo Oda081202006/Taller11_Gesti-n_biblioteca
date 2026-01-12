@@ -5,18 +5,16 @@
 void convertirMinusculas(char texto[]) {
     for (int i = 0; texto[i] != '\0'; i++) {
         if (texto[i] >= 'A' && texto[i] <= 'Z') {
-            texto[i] = texto[i] + 32;
+            texto[i] += 32;
         }
     }
 }
 
 void imprimirColumna(char texto[], int ancho) {
     int i;
-
     for (i = 0; texto[i] != '\0' && i < ancho; i++) {
         printf("%c", texto[i]);
     }
-
     while (i < ancho) {
         printf(" ");
         i++;
@@ -24,59 +22,60 @@ void imprimirColumna(char texto[], int ancho) {
 }
 
 void registrarLibro(struct Libro libros[], int *n) {
-    int id, existe = 0;
+    int existe, valido;
 
     if (*n >= MAX_LIBROS) {
         printf("No se pueden registrar mas libros.\n");
         return;
     }
 
-    printf("ID del libro: ");
-    if (scanf("%d", &id) != 1) {
-        printf("Entrada invalida. Debe ingresar un numero.\n");
-        while (getchar() != '\n');
-        return;
-    }
+    /* ---------- ID ---------- */
+    do {
+        existe = 0;
+        valido = 1;
 
-    if (id <= 0) {
-        printf("El ID debe ser un numero positivo.\n");
-        return;
-    }
-
-    for (int i = 0; i < *n; i++) {
-        if (libros[i].id == id) {
-            existe = 1;
+        printf("ID del libro: ");
+        if (scanf("%d", &libros[*n].id) != 1) {
+            printf("Entrada invalida. Ingrese un numero.\n");
+            while (getchar() != '\n');
+            valido = 0;
+        } else if (libros[*n].id <= 0) {
+            printf("El ID debe ser un numero positivo.\n");
+            valido = 0;
+        } else {
+            for (int i = 0; i < *n; i++) {
+                if (libros[i].id == libros[*n].id) {
+                    existe = 1;
+                    printf("El ID ya existe.\n");
+                }
+            }
+            if (existe) valido = 0;
         }
-    }
+    } while (!valido);
 
-    if (existe) {
-        printf("El ID ya existe.\n");
-        return;
-    }
-
-    libros[*n].id = id;
-
+    /* ---------- TITULO ---------- */
     printf("Titulo: ");
     scanf(" %[^\n]", libros[*n].titulo);
 
+    /* ---------- AUTOR ---------- */
     printf("Autor: ");
     scanf(" %[^\n]", libros[*n].autor);
 
-    printf("Anio de publicacion: ");
-    if (scanf("%d", &libros[*n].anio) != 1) {
-        printf("Entrada invalida. Debe ingresar un numero.\n");
-        while (getchar() != '\n');
-        return;
-    }
-
-    if (libros[*n].anio <= 0) {
-        printf("Anio invalido.\n");
-        return;
-    }
+    /* ---------- AÑO ---------- */
+    do {
+        printf("Anio de publicacion: ");
+        if (scanf("%d", &libros[*n].anio) != 1) {
+            printf("Entrada invalida. Ingrese un numero.\n");
+            while (getchar() != '\n');
+            libros[*n].anio = -1;
+        } else if (libros[*n].anio <= 0) {
+            printf("Anio invalido. Debe ser positivo.\n");
+        }
+    } while (libros[*n].anio <= 0);
 
     strcpy(libros[*n].estado, "Disponible");
-
     (*n)++;
+
     printf("Libro registrado correctamente.\n");
 }
 
@@ -91,7 +90,6 @@ void mostrarLibros(struct Libro libros[], int n) {
     printf(" | ");
     imprimirColumna("Autor", 25);
     printf(" | Anio | Estado\n");
-
     printf("--------------------------------------------------------------------------\n");
 
     for (int i = 0; i < n; i++) {
@@ -99,9 +97,7 @@ void mostrarLibros(struct Libro libros[], int n) {
         imprimirColumna(libros[i].titulo, 25);
         printf(" | ");
         imprimirColumna(libros[i].autor, 25);
-        printf(" | %4d | %s\n",
-               libros[i].anio,
-               libros[i].estado);
+        printf(" | %4d | %s\n", libros[i].anio, libros[i].estado);
     }
 }
 
@@ -114,54 +110,49 @@ void buscarLibro(struct Libro libros[], int n) {
         return;
     }
 
-    printf("Buscar por:\n");
-    printf("1. ID\n");
-    printf("2. Titulo\n");
-    printf("Opcion: ");
-    if (scanf("%d", &opcion) != 1) {
-        printf("Entrada invalida.\n");
-        while (getchar() != '\n');
-        return;
-    }
+    do {
+        printf("Buscar por:\n1. ID\n2. Titulo\nOpcion: ");
+        if (scanf("%d", &opcion) != 1) {
+            printf("Entrada invalida.\n");
+            while (getchar() != '\n');
+            opcion = 0;
+        }
+    } while (opcion != 1 && opcion != 2);
 
-    switch (opcion) {
-        case 1:
+    if (opcion == 1) {
+        do {
             printf("Ingrese ID: ");
             if (scanf("%d", &id) != 1) {
                 printf("Entrada invalida.\n");
                 while (getchar() != '\n');
+                id = -1;
+            }
+        } while (id <= 0);
+
+        for (int i = 0; i < n; i++) {
+            if (libros[i].id == id) {
+                mostrarLibros(&libros[i], 1);
                 return;
             }
+        }
+        printf("Libro no encontrado.\n");
 
-            for (int i = 0; i < n; i++) {
-                if (libros[i].id == id) {
-                    mostrarLibros(&libros[i], 1);
-                    return;
-                }
+    } else {
+        printf("Ingrese titulo: ");
+        scanf(" %[^\n]", titulo);
+        convertirMinusculas(titulo);
+
+        for (int i = 0; i < n; i++) {
+            char aux[100];
+            strcpy(aux, libros[i].titulo);
+            convertirMinusculas(aux);
+
+            if (strcmp(aux, titulo) == 0) {
+                mostrarLibros(&libros[i], 1);
+                return;
             }
-            printf("Libro no encontrado.\n");
-            break;
-
-        case 2:
-            printf("Ingrese titulo: ");
-            scanf(" %[^\n]", titulo);
-            convertirMinusculas(titulo);
-
-            for (int i = 0; i < n; i++) {
-                char tituloLibro[100];
-                strcpy(tituloLibro, libros[i].titulo);
-                convertirMinusculas(tituloLibro);
-
-                if (strcmp(tituloLibro, titulo) == 0) {
-                    mostrarLibros(&libros[i], 1);
-                    return;
-                }
-            }
-            printf("Libro no encontrado.\n");
-            break;
-
-        default:
-            printf("Opcion invalida.\n");
+        }
+        printf("Libro no encontrado.\n");
     }
 }
 
@@ -173,20 +164,22 @@ void actualizarEstado(struct Libro libros[], int n) {
         return;
     }
 
-    printf("Ingrese ID del libro: ");
-    if (scanf("%d", &id) != 1) {
-        printf("Entrada invalida.\n");
-        while (getchar() != '\n');
-        return;
-    }
+    do {
+        printf("Ingrese ID del libro: ");
+        if (scanf("%d", &id) != 1) {
+            printf("Entrada invalida.\n");
+            while (getchar() != '\n');
+            id = -1;
+        }
+    } while (id <= 0);
 
     for (int i = 0; i < n; i++) {
         if (libros[i].id == id) {
-            if (strcmp(libros[i].estado, "Disponible") == 0) {
+            if (strcmp(libros[i].estado, "Disponible") == 0)
                 strcpy(libros[i].estado, "Prestado");
-            } else {
+            else
                 strcpy(libros[i].estado, "Disponible");
-            }
+
             printf("Estado actualizado correctamente.\n");
             return;
         }
@@ -194,6 +187,7 @@ void actualizarEstado(struct Libro libros[], int n) {
 
     printf("Libro no encontrado.\n");
 }
+
 void eliminarLibro(struct Libro libros[], int *n) {
     int id;
 
@@ -202,12 +196,14 @@ void eliminarLibro(struct Libro libros[], int *n) {
         return;
     }
 
-    printf("Ingrese ID del libro a eliminar: ");
-    if (scanf("%d", &id) != 1) {
-        printf("Entrada invalida.\n");
-        while (getchar() != '\n');
-        return;
-    }
+    do {
+        printf("Ingrese ID del libro a eliminar: ");
+        if (scanf("%d", &id) != 1) {
+            printf("Entrada invalida.\n");
+            while (getchar() != '\n');
+            id = -1;
+        }
+    } while (id <= 0);
 
     for (int i = 0; i < *n; i++) {
         if (libros[i].id == id) {
